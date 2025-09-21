@@ -1,19 +1,24 @@
-[tool.poetry]
+[project]
 name = "openwrt-composer"
 version = "0.1.0"
-description = "An OpenWRT firmware builder which takes input from a YAML manifest"
-authors = ["Jonathan G. Underwood <jonathan.underwood@gmail.com>"]
+description = "An OpenWRT firmware builder which takes input from a YAML manifest."
+authors = [
+    {name = "Jonathan G. Underwood", email = "jonathan.underwood@gmail.com"}
+]
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = [
+    "requests (>=2.32.0, <3.0.0)",
+    "podman (>=5.5.0, <6.0.0)",
+    "typer[all] (>=0.17.3}",
+    "pydantic (>=2.11.0, <3.0.0)",
+    "pydantic-settings (>=2.11.0, <3.0.0)",
+    "jinja2 (>=3.1)",
+]
 
-[tool.poetry.dependencies]
-python = "^3.11"
-requests = "^2.31.0"
-podman = "^4.6.0"
-typer = {extras = ["all"], version = "^0.9.0"}
-pydantic = "^2.3.0"
-pydantic-settings = "^2.0.3"
-jinja2 = "^3.1"
+[tool.poetry]
 
-[tool.poetry.scripts]
+[projectscripts]
 owc = 'openwrt_composer.cli:app'
 
 [tool.poetry.group.dev.dependencies]
@@ -24,7 +29,7 @@ flake8 = "^7.1.1"
 isort = "^5.10.1"
 
 [build-system]
-requires = ["poetry>=0.12"]
+requires = ["poetry-core>=2.0.0,<3.0.0"]
 build-backend = "poetry.masonry.api"
 
 [tool.isort]
