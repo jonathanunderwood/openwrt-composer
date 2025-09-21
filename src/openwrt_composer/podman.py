@@ -2,7 +2,7 @@
 
 import logging
 from pathlib import Path
-from typing import List, Optional
+from typing import List, Optional, Generator, cast
 
 from podman import PodmanClient
 from podman.errors import APIError, BuildError, ContainerError, ImageNotFound
@@ -61,7 +61,7 @@ class PodmanBuilder(Builder):
             BaseImageBuildFailure: Raised if the build fails.
 
         """
-
+        logger.info("Building base image")
         with PodmanClient(base_url=self.podman_uri) as client:
             try:
                 _, log = client.images.build(
@@ -89,7 +89,6 @@ class PodmanBuilder(Builder):
         Returns:
             ``True`` if the image is available, ``False`` otherwise.
         """
-
         with PodmanClient(base_url=self.podman_uri) as client:
             try:
                 exists = client.images.exists(tag)
@@ -105,7 +104,6 @@ class PodmanBuilder(Builder):
         Returns:
             ``False`` if the image is available, ``True`` otherwise.
         """
-
         return not self._image_exists(self._base_image_tag)
 
     def _builder_image_build_needed(self):
@@ -114,7 +112,6 @@ class PodmanBuilder(Builder):
         Returns:
             ``False`` if the image is available, ``True`` otherwise.
         """
-
         return not self._image_exists(self._builder_image_tag)
 
     def _create_builder_image(self):
@@ -124,7 +121,7 @@ class PodmanBuilder(Builder):
             BuilderImageBuildFailure: Raised if the image build fails.
 
         """
-
+        logger.info("Creating ImageBuilder image")
         with PodmanClient(base_url=self.podman_uri) as client:
             try:
                 _, log = client.images.build(
@@ -184,11 +181,10 @@ class PodmanBuilder(Builder):
             )
 
         with PodmanClient(base_url=self.podman_uri) as client:
-            logger.info(
-                f"Starting firmware build using image tag: {self._builder_image_tag}"
-            )
+            msg = f"Starting firmware build using image tag: {self._builder_image_tag}"
+            logger.info(msg)
             try:
-                out = client.containers.run(
+                output = client.containers.run(
                     image=self._builder_image_tag,
                     mounts=mounts,
                     remove=True,
@@ -201,8 +197,9 @@ class PodmanBuilder(Builder):
             except ContainerError as exc:
                 logger.exception(exc)
                 msg = "Container exited with non-zero error code"
-                for msg in exc.stderr:
-                    logger.error(msg)
+                if exc.stderr is not None:
+                    for errmsg in exc.stderr:
+                        logger.error(errmsg)
                 raise FirmwareBuildFailure(msg) from exc
             except ImageNotFound as exc:
                 logger.exception(exc)
@@ -213,6 +210,11 @@ class PodmanBuilder(Builder):
                 msg = "Podman API service returned an error"
                 raise FirmwareBuildFailure(msg) from exc
 
-        # Write stdout and stderr from running the container to log
-        for msg in out:
-            logger.info(msg.decode("utf-8").strip("\r\n").strip("\n"))
+        # Write stdout and stderr from running the container to log. Here we use a cast
+        # because the function prototype for continer.run() lacks suitable overloads,
+        # and is also incorrectly typed. See:
+        # https://github.com/containers/podman-py/blob/main/podman/domain/containers_run.py#L28
+        # https://github.com/containers/podman-py/issues/589
+        output = cast(Generator[bytes, None, None], output)
+        for line in output:
+            logger.info(line.decode("utf-8").strip("\r\n").strip("\n"))

@@ -73,20 +73,27 @@ _ENTRYPOINT_SCRIPT_NAME: str = "entrypoint.sh"
 
 _BASE_CONTAINERFILE: str = textwrap.dedent(
     f"""\
-    FROM fedora:39
+    FROM fedora:42
     RUN dnf -y install \
       @c-development \
       @development-tools \
       @development-libs \
+      git \
+      gawk \
+      gettext \
+      ncurses-devel \
+      zlib-devel \
+      openssl-devel \
+      libxslt \
+      wget \
+      which \
       zlib-static \
       which \
-      diffutils \
-      python2 \
-      wget \
-      xz \
-      rsync \
-      perl-FindBin \
-      time && dnf clean all
+      python3 \
+      perl \
+      zstd \
+      time \
+      && dnf clean all
     COPY {_ENTRYPOINT_SCRIPT_NAME} /{_ENTRYPOINT_SCRIPT_NAME}
     RUN chmod 755 /{_ENTRYPOINT_SCRIPT_NAME}
     ENTRYPOINT ["/{_ENTRYPOINT_SCRIPT_NAME}"]
@@ -106,7 +113,7 @@ _BUILDER_CONTAINERFILE: str = textwrap.dedent(
     WORKDIR /openwrt
     COPY --chown=openwrt:openwrt {archive_file} .
     USER openwrt
-    RUN tar -xf {archive_file}
+    RUN tar --zstd -xf {archive_file}
     WORKDIR /openwrt/{archive_dir}
     ENTRYPOINT ["/{entrypoint_script_name}"]
     CMD ["/bin/bash"]
@@ -159,7 +166,7 @@ class Builder(ABC):
         self._archive_dir = (
             f"openwrt-imagebuilder-{version}-{target}-{sub_target}.Linux-x86_64"
         )
-        self._archive_file = f"{self._archive_dir}.tar.xz"
+        self._archive_file = f"{self._archive_dir}.tar.zst"
         self._base_context_dir = self.work_dir / "base"
         self._builder_context_dir = (
             self.work_dir / self.version / self.target / self.sub_target
@@ -234,13 +241,13 @@ class Builder(ABC):
         pass
 
     @abstractmethod
-    def _base_image_build_needed(self) -> None:
+    def _base_image_build_needed(self) -> bool:
         """Determine if the base image needs building"""
 
         pass
 
     @abstractmethod
-    def _builder_image_build_needed(self) -> None:
+    def _builder_image_build_needed(self) -> bool:
         """Determine if the base image needs building"""
 
         pass

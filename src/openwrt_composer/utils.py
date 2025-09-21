@@ -1,6 +1,6 @@
 import logging
 from pathlib import Path
-from typing import Dict, List, Optional
+from typing import Dict, List
 
 from openwrt_composer.exceptions import ConfigCreationError
 from openwrt_composer.schemas import PackagesSpec
