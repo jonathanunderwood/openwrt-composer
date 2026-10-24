@@ -138,7 +138,8 @@ class PodmanBuilder(Builder):
                 msg = "Podman API service returned an error"
                 raise BuilderImageBuildFailure(msg) from exc
             else:
-                logger.info(log)
+                for line in log:
+                    logger.info(line)
 
     def _build_firmware(
         self,
